@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>课程查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f0f4ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      padding: 30px 20px;
+      width: 100%;
+      max-width: 400px;
+    }
+    h2 { text-align: center; color: #2c3e50; margin-bottom: 24px; font-size: 22px; }
+    .input-group { margin-bottom: 18px; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; font-size: 15px; }
+    input {
+      width: 100%; padding: 12px 16px; border: 2px solid #ddd; border-radius: 10px;
+      font-size: 16px; transition: border 0.2s;
+    }
+    input:focus { border-color: #4a90e2; outline: none; }
+    button {
+      width: 100%; background: #4a90e2; color: white; border: none; padding: 14px;
+      border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 6px;
+    }
+    button:active { background: #357abd; }
+    .result {
+      margin-top: 24px; padding: 16px; border-radius: 10px; text-align: center;
+      font-size: 17px; font-weight: 500; line-height: 1.6; display: none;
+    }
+    .success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .fail { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .not-found { background: #f3e5f5; color: #6a1b9a; border: 1px solid #ce93d8; }
+    .time-location { margin-top: 12px; font-size: 16px; color: #333; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🎓 课程入选查询</h2>
+    <div class="input-group">
+      <label for="studentName">学生姓名</label>
+      <input type="text" id="studentName" placeholder="请输入学生姓名" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label for="phoneTail">手机尾号后4位</label>
+      <input type="text" id="phoneTail" placeholder="4位数字" maxlength="4" autocomplete="off" inputmode="numeric">
+    </div>
+    <button onclick="query()">查询</button>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    async function query() {
+      const name = document.getElementById('studentName').value.trim();
+      const tail = document.getElementById('phoneTail').value.trim();
+      const resultDiv = document.getElementById('result');
+      
+      if (!name || !tail || !/^\d{4}$/.test(tail)) {
+        alert('请正确输入姓名和4位手机尾号');
+        return;
+      }
+
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'result';
+      resultDiv.textContent = '查询中...';
+
+      try {
+        const response = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, tail })
+        });
+        const data = await response.json();
+
+        if (data.status === 'selected') {
+          resultDiv.className = 'result success';
+          resultDiv.innerHTML = `✅ 恭喜，您已被选上！<br>
+            <div class="time-location">📅 时间：${data.time}<br>📍 地点：${data.location}</div>`;
+        } else if (data.status === 'not_selected') {
+          resultDiv.className = 'result fail';
+          resultDiv.textContent = '😊 很遗憾，本次未被选上，下次还有机会！';
+        } else {
+          resultDiv.className = 'result not-found';
+          resultDiv.textContent = '❌ 未查询到报名记录，请核对信息';
+        }
+      } catch (error) {
+        resultDiv.className = 'result not-found';
+        resultDiv.textContent = '网络错误，请稍后重试';
+      }
+    }
+
+    document.getElementById('phoneTail').addEventListener('keypress', e => {
+      if (e.key === 'Enter') query();
+    });
+  </script>
+</body>
+</html>
